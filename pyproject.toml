@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tvalidate"
+version = "0.1.0"
+description = "Validation and consolidation of Excel-based data collection templates"
+readme = "README.md"
+requires-python = ">=3.10"
+
+# The validator itself needs two libraries. Keeping the runtime dependency list
+# this short is deliberate: a tool that has to run on whatever machine is
+# available during a collection window should not need a scientific stack to
+# read a spreadsheet.
+dependencies = [
+    "openpyxl==3.1.5",
+    "PyYAML==6.0.3",
+]
+
+[project.optional-dependencies]
+# XlsxWriter is needed only to generate the fixture workbooks, because it can
+# write a formula together with its cached result. It is not needed to run the
+# validator.
+dev = [
+    "XlsxWriter==3.2.9",
+    "pytest==9.1.1",
+]
+
+[project.scripts]
+tvalidate = "tvalidate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]

@@ -1,0 +1,55 @@
+# Structural specification of the data collection template.
+#
+# This file describes WHERE the data lives in the workbook. It is kept separate
+# from rules.yaml, which describes WHAT must be true of that data, because the
+# two change for different reasons and at different times: the structure changes
+# when a new reporting year is added, the rules change when methodology changes.
+#
+# Adding a new education level or a new reporting year is an edit to this file.
+# It is not a code change.
+
+template_version: "2026.1"
+
+sheets:
+  METADATA:
+    kind: fields
+    cells:
+      country_code: B2
+      country_name: B3
+      survey_year: B4
+      template_version: B5
+      respondent: B6
+
+  ENROLMENT:
+    kind: table
+    first_data_row: 3
+    last_data_row: 5
+    key_column: A
+    columns:
+      male: B
+      female: C
+      total: D
+
+  TEACHERS:
+    kind: table
+    first_data_row: 3
+    last_data_row: 5
+    key_column: A
+    columns:
+      teachers: B
+
+  INDICATORS:
+    kind: table
+    first_data_row: 3
+    last_data_row: 5
+    key_column: A
+    columns:
+      pupil_teacher_ratio: B
+
+# Row keys every submission is expected to report, in reporting order.
+# A submission missing one of these, or adding an unknown one, is a structural
+# finding rather than a value finding: the shape of the return is wrong.
+expected_keys:
+  - ISCED 1
+  - ISCED 2
+  - ISCED 3

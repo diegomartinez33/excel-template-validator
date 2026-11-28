@@ -1,0 +1,154 @@
+# Validation rules.
+#
+# Every rule is declared here, not in code. The engine in src/tvalidate/validate.py
+# implements a small, fixed set of check types; this file decides which checks run,
+# against which cells, with which parameters, and at which severity.
+#
+# The point of this separation is ownership. The methodologist who owns a rule can
+# read it, change a threshold and add a rule of an existing type without touching
+# Python. Only a genuinely new KIND of check requires a code change, and those are
+# rare compared to threshold and scope changes.
+#
+# Severity:
+#   error   - the value is wrong or unusable. The submission does not enter the
+#             consolidated database until it is corrected.
+#   warning - the value is possible but implausible. It enters the database carrying
+#             a flag, and a human decides.
+#
+# The distinction matters: a validation system that treats everything as fatal gets
+# switched off, and one that treats everything as advisory gets ignored.
+
+rules:
+
+  - id: META_REQUIRED
+    description: All metadata fields must be completed.
+    severity: error
+    check: required
+    sheet: METADATA
+    fields: [country_code, country_name, survey_year, respondent]
+
+  - id: META_COUNTRY_CODE
+    description: Country code must be a recognised ISO 3166-1 alpha-3 code.
+    severity: error
+    check: codelist
+    sheet: METADATA
+    fields: [country_code]
+    params:
+      allowed: [ARG, BRA, CHL, COL, ECU, MEX, PER, PRY, URY, BOL, VEN]
+
+  - id: META_SURVEY_YEAR
+    description: Survey year must fall within the current collection window.
+    severity: error
+    check: range
+    sheet: METADATA
+    fields: [survey_year]
+    params:
+      min: 2015
+      max: 2030
+
+  - id: ENR_NUMERIC
+    description: Enrolment figures must be numeric.
+    severity: error
+    check: numeric
+    sheet: ENROLMENT
+    columns: [male, female, total]
+
+  - id: ENR_NON_NEGATIVE
+    description: Enrolment figures cannot be negative.
+    severity: error
+    check: range
+    sheet: ENROLMENT
+    columns: [male, female, total]
+    params:
+      min: 0
+
+  - id: TCH_NUMERIC
+    description: Teacher counts must be numeric.
+    severity: error
+    check: numeric
+    sheet: TEACHERS
+    columns: [teachers]
+
+  - id: TCH_NON_NEGATIVE
+    description: Teacher counts cannot be negative.
+    severity: error
+    check: range
+    sheet: TEACHERS
+    columns: [teachers]
+    params:
+      min: 0
+
+  - id: IND_NUMERIC
+    description: >
+      Derived indicators must be numeric. A non-numeric value here is normally a
+      spreadsheet error value such as #DIV/0! or #VALUE!, which means the template
+      formula failed to evaluate for this row.
+    severity: error
+    check: numeric
+    sheet: INDICATORS
+    columns: [pupil_teacher_ratio]
+
+  - id: ENR_TOTAL_CONSISTENCY
+    description: Reported total enrolment must equal male plus female enrolment.
+    severity: error
+    check: sum_equals
+    sheet: ENROLMENT
+    params:
+      total: total
+      parts: [male, female]
+      tolerance: 0.5
+
+  - id: PTR_PLAUSIBLE
+    description: >
+      A pupil-teacher ratio below 5 or above 60 is outside the range observed in
+      practice and requires review before publication.
+    severity: warning
+    check: range
+    sheet: INDICATORS
+    columns: [pupil_teacher_ratio]
+    params:
+      min: 5
+      max: 60
+
+  - id: COHORT_PROGRESSION
+    description: >
+      Enrolment at a higher education level that exceeds the level below it by more
+      than 20 percent is implausible for a single cohort and requires review. This is
+      a simplified stand-in for the age and age-cohort consistency checks a real
+      collection applies.
+    severity: warning
+    check: cohort_progression
+    sheet: ENROLMENT
+    params:
+      column: total
+      order: [ISCED 1, ISCED 2, ISCED 3]
+      max_increase_pct: 20
+
+
+# Reconciliation: recompute each derived value independently from the raw entries
+# and compare it against the value the workbook's own formula produced.
+#
+# This is the check that catches a broken template rather than a broken submission.
+# If the two disagree, one of them is wrong, and it is worth knowing which before a
+# country's indicators are published. Agreement is positive evidence that both the
+# template formula and the documented methodology say the same thing.
+
+reconciliation:
+
+  - id: REC_ENR_TOTAL
+    description: Recompute total enrolment as male plus female.
+    severity: error
+    method: sum
+    output: {sheet: ENROLMENT, column: total}
+    inputs: [{sheet: ENROLMENT, column: male}, {sheet: ENROLMENT, column: female}]
+    params:
+      tolerance: 0.5
+
+  - id: REC_PUPIL_TEACHER_RATIO
+    description: Recompute the pupil-teacher ratio as total enrolment over teachers.
+    severity: error
+    method: ratio
+    output: {sheet: INDICATORS, column: pupil_teacher_ratio}
+    inputs: [{sheet: ENROLMENT, column: total}, {sheet: TEACHERS, column: teachers}]
+    params:
+      tolerance: 0.05
