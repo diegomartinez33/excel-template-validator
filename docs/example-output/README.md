@@ -12,4 +12,5 @@ a run produces without cloning it.
   produced.
 - `valid_COL_2026.md` — what a clean submission looks like.
 
-Regenerate them with `python -m tvalidate --input fixtures`.
+Regenerate them with `python -m tvalidate --input fixtures` (after
+`pip install -e .` from the repository root, so the package is importable).

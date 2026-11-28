@@ -12,6 +12,7 @@ but the structure is the one I would use for a real collection.
 
 ```
 pip install -r requirements.txt
+pip install -e .                         # install the tvalidate package
 python scripts/make_fixtures.py          # build 12 example submissions
 python -m tvalidate --input fixtures     # validate and consolidate them
 python -m pytest                         # 48 tests
